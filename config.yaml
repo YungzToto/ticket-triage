@@ -1,0 +1,31 @@
+jira:
+  base_url: "https://your-org.atlassian.net"
+  project_key: "SUP"
+  email: "toto.okafor7@gmail.com"
+  api_token_env: "JIRA_API_TOKEN"
+
+github:
+  org: "your-org"
+  repos:
+    - "payments-api"
+    - "merchant-portal"
+    - "reporting-service"
+  token_env: "GITHUB_TOKEN"
+
+prometheus:
+  url: "http://prometheus.monitoring.svc:9090"
+  queries:
+    - name: "API 5xx rate"
+      expr: 'sum(rate(http_requests_total{status=~"5.."}[5m]))'
+    - name: "p99 latency"
+      expr: 'histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))'
+
+deployments:
+  # Where to read recent deploy records (mock or a JSON file produced by CI)
+  source: "mock"
+  file: "deploy_history.json"
+
+triage:
+  lookback_hours: 24
+  max_similar_tickets: 3
+  max_recent_deploys: 5

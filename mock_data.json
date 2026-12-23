@@ -1,0 +1,63 @@
+{
+  "ticket": {
+    "key": "SUP-4821",
+    "summary": "Reporting dashboard returns 502 after morning deploy",
+    "description": "Multiple merchants report the reporting dashboard is showing 502 Bad Gateway since ~09:10 UTC. Started shortly after the 09:00 release.",
+    "priority": "High",
+    "reporter": "merchant-support@example.com",
+    "created": "2026-12-22T09:14:00Z",
+    "labels": ["reporting", "502", "production"],
+    "components": ["reporting-service"]
+  },
+  "similar_tickets": [
+    {
+      "key": "SUP-4710",
+      "summary": "Reporting service 502 after v2.14 deploy",
+      "status": "Done",
+      "resolution": "Rolled back v2.14; nginx upstream timeout misconfigured",
+      "created": "2026-11-03T11:20:00Z"
+    },
+    {
+      "key": "SUP-4399",
+      "summary": "Dashboard intermittent 502 during peak",
+      "status": "Done",
+      "resolution": "Increased upstream keepalive; added readiness probe",
+      "created": "2026-09-18T08:05:00Z"
+    }
+  ],
+  "recent_deploys": [
+    {
+      "service": "reporting-service",
+      "version": "v2.19.0",
+      "deployed_at": "2026-12-22T09:02:00Z",
+      "deployed_by": "ci-bot",
+      "commit": "a1b2c3d",
+      "commit_message": "Bump nginx upstream timeout config"
+    },
+    {
+      "service": "reporting-service",
+      "version": "v2.18.3",
+      "deployed_at": "2026-12-20T15:40:00Z",
+      "deployed_by": "ci-bot",
+      "commit": "9f8e7d6",
+      "commit_message": "Add Prometheus metrics endpoint"
+    }
+  ],
+  "metrics": [
+    {"name": "API 5xx rate", "value": 0.041, "unit": "req/s", "status": "warn"},
+    {"name": "p99 latency", "value": 2.87, "unit": "s", "status": "fail"}
+  ],
+  "logs": [
+    {"timestamp": "2026-12-22T09:11:42Z", "level": "ERROR", "service": "reporting-service", "message": "upstream timed out (110: Connection timed out) while reading response header from upstream"},
+    {"timestamp": "2026-12-22T09:11:43Z", "level": "ERROR", "service": "reporting-service", "message": "connect() failed (111: Connection refused) while connecting to upstream"}
+  ],
+  "runbook": {
+    "url": "https://runbooks.internal/reporting-502",
+    "owner": "reporting-oncall",
+    "steps": [
+      "Check nginx upstream timeout vs backend p99 latency",
+      "Verify backend pod readiness and replica count",
+      "If deploy-correlated, roll back last release via CI"
+    ]
+  }
+}
