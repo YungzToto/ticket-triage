@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ticket-triage-context — demo</title>
+  <style>
+    :root {
+      --bg: #0f1117; --panel: #171a23; --border: #2a2f3d; --text: #e6e8ee;
+      --muted: #8b93a7; --accent: #58a6ff; --warn: #d29922; --fail: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { padding: 28px 24px 16px; border-bottom: 1px solid var(--border); }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    .subtitle { color: var(--muted); font-size: 13px; }
+    .banner { margin: 16px 24px 0; padding: 10px 14px; background: rgba(210,153,34,0.1); border: 1px solid rgba(210,153,34,0.4); border-radius: 6px; color: var(--warn); font-size: 13px; }
+    main { padding: 20px 24px 48px; max-width: 1150px; }
+    button { background: var(--accent); color: #0b0d12; border: none; padding: 10px 18px; font-family: inherit; font-size: 14px; font-weight: 600; border-radius: 6px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); color: var(--muted); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .panel-header { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    pre { margin: 0; padding: 14px; font-size: 12.5px; overflow: auto; white-space: pre-wrap; word-break: break-word; max-height: 640px; }
+    .full { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ticket-triage-context</h1>
+    <div class="subtitle">Pre-triage context collector for engineering support tickets</div>
+  </header>
+
+  <div class="banner">
+    Demo mode — runs against the bundled mock fixture. No Jira, GitHub, Prometheus, or deploy system is contacted.
+  </div>
+
+  <main>
+    <div class="controls">
+      <button id="run-btn">Collect pre-triage context</button>
+      <span id="pill" class="pill">not run</span>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-header">Console summary</div>
+        <pre id="text-out">—</pre>
+      </div>
+      <div class="panel">
+        <div class="panel-header">Markdown summary (for Jira comment / Slack)</div>
+        <pre id="md-out">—</pre>
+      </div>
+    </div>
+
+    <div class="panel full">
+      <div class="panel-header">Structured JSON bundle</div>
+      <pre id="json-out">—</pre>
+    </div>
+  </main>
+
+  <script>
+    const btn = document.getElementById('run-btn');
+    const pill = document.getElementById('pill');
+    const textOut = document.getElementById('text-out');
+    const mdOut = document.getElementById('md-out');
+    const jsonOut = document.getElementById('json-out');
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; btn.textContent = 'Collecting…';
+      pill.textContent = 'running'; pill.style.color = '#8b93a7';
+      try {
+        const resp = await fetch('/run', { method: 'POST' });
+        const data = await resp.json();
+        textOut.textContent = data.text;
+        mdOut.textContent = data.markdown;
+        jsonOut.textContent = JSON.stringify(data.bundle, null, 2);
+        pill.textContent = data.exit_code === 0 ? 'complete' : 'partial';
+        pill.style.color = data.exit_code === 0 ? '#3fb950' : '#d29922';
+      } catch (e) {
+        textOut.textContent = 'Error: ' + e.message;
+        pill.textContent = 'error'; pill.style.color = '#f85149';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Collect pre-triage context';
+      }
+    });
+  </script>
+</body>
+</html>
